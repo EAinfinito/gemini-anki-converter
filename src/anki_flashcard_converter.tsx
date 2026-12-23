@@ -14,9 +14,8 @@ export interface Flashcard {
  * - Converts markdown bullet lines to clean HTML lines with proper indentation
  * - Converts bold (**text**) to <b>text</b> and italics (*text*) to <i>text</i>
  * - Converts newlines into <br> tags so cards fit on a single row in TSV
- * - Optionally wraps in <div style="text-align: left;">...</div> for Anki alignment
  */
-export const formatForAnki = (text: string, wrapLeftAlign: boolean = false): string => {
+export const formatForAnki = (text: string): string => {
   if (!text) return '';
   let s = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
@@ -85,10 +84,6 @@ export const formatForAnki = (text: string, wrapLeftAlign: boolean = false): str
 
   // Strip leading and trailing <br> tags
   html = html.replace(/^(?:<br\s*\/?>)+|(?:<br\s*\/?>)+$/gi, '');
-
-  if (wrapLeftAlign && html) {
-    html = `<div style="text-align: left;">${html}</div>`;
-  }
 
   return html;
 };
@@ -291,7 +286,7 @@ export default function AnkiFlashcardConverter() {
   /**
    * Generates Anki-compatible TSV output with native headers (#separator:tab, #html:true)
    * for either 'Basic' or 'Cloze' note types.
-   * Wraps the Back field in <div style="text-align: left;">...</div> to preserve left alignment in Anki.
+   * Uses Anki's default centered alignment (no text-align wrapper).
    */
   const generateTSV = (type: 'Basic' | 'Cloze'): string | null => {
     const includedCards = cards.filter((card) => card.include && card.type === type);
@@ -307,10 +302,10 @@ export default function AnkiFlashcardConverter() {
     const rows = includedCards.map((card) => {
       if (type === 'Basic') {
         const frontHtml = formatForAnki(card.front);
-        const backHtml = formatForAnki(card.back, true); // wrapLeftAlign: true for Anki
+        const backHtml = formatForAnki(card.back);
         return `${frontHtml}\t${backHtml}\t${cleanTags}`;
       } else {
-        const textHtml = formatForAnki(card.front || card.back, true); // wrapLeftAlign: true for Anki
+        const textHtml = formatForAnki(card.front || card.back);
         return `${textHtml}\t${cleanTags}`;
       }
     });
@@ -463,10 +458,9 @@ export default function AnkiFlashcardConverter() {
                 {cards.map((card, index) => (
                   <div
                     key={index}
-                    className={`border-2 rounded-lg p-4 transition-all text-left ${
+                    className={`border-2 rounded-lg p-4 transition-all ${
                       card.include ? 'border-green-300 bg-green-50/60' : 'border-gray-300 bg-gray-50 opacity-60'
                     }`}
-                    style={{ textAlign: 'left' }}
                   >
                     {editingIndex === index ? (
                       <div className="space-y-3" style={{ textAlign: 'left' }}>
@@ -560,38 +554,34 @@ export default function AnkiFlashcardConverter() {
                         </div>
 
                         {/* Card Content Display */}
-                        <div className="space-y-2 text-sm text-left" style={{ textAlign: 'left' }}>
+                        <div className="space-y-2 text-sm text-center">
                           {card.type === 'Basic' ? (
                             <>
-                              <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                              <div className="flex flex-col items-center gap-1">
                                 <span className="font-semibold text-indigo-700 shrink-0">Q:</span>
                                 {viewMode === 'formatted' ? (
                                   <div
-                                    className="text-gray-800 text-left leading-relaxed w-full"
-                                    style={{ textAlign: 'left' }}
+                                    className="text-gray-800 text-center leading-relaxed w-full"
                                     dangerouslySetInnerHTML={{ __html: formatForAnki(card.front) }}
                                   />
                                 ) : (
                                   <pre
-                                    className="text-gray-800 text-left whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
-                                    style={{ textAlign: 'left' }}
+                                    className="text-gray-800 text-center whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
                                   >
                                     {card.front}
                                   </pre>
                                 )}
                               </div>
-                              <div className="flex flex-col sm:flex-row sm:items-start gap-2 pt-2 border-t border-gray-200/60">
+                              <div className="flex flex-col items-center gap-1 pt-2 border-t border-gray-200/60">
                                 <span className="font-semibold text-green-700 shrink-0">A:</span>
                                 {viewMode === 'formatted' ? (
                                   <div
-                                    className="text-gray-800 text-left leading-relaxed w-full"
-                                    style={{ textAlign: 'left' }}
+                                    className="text-gray-800 text-center leading-relaxed w-full"
                                     dangerouslySetInnerHTML={{ __html: formatForAnki(card.back) }}
                                   />
                                 ) : (
                                   <pre
-                                    className="text-gray-800 text-left whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
-                                    style={{ textAlign: 'left' }}
+                                    className="text-gray-800 text-center whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
                                   >
                                     {card.back}
                                   </pre>
@@ -599,18 +589,16 @@ export default function AnkiFlashcardConverter() {
                               </div>
                             </>
                           ) : (
-                            <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                            <div className="flex flex-col items-center gap-1">
                               <span className="font-semibold text-purple-700 shrink-0">Cloze:</span>
                               {viewMode === 'formatted' ? (
                                 <div
-                                  className="text-gray-800 text-left leading-relaxed w-full"
-                                  style={{ textAlign: 'left' }}
+                                  className="text-gray-800 text-center leading-relaxed w-full"
                                   dangerouslySetInnerHTML={{ __html: formatForAnki(card.front || card.back) }}
                                 />
                               ) : (
                                 <pre
-                                  className="text-gray-800 text-left whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
-                                  style={{ textAlign: 'left' }}
+                                  className="text-gray-800 text-center whitespace-pre-wrap font-sans text-sm leading-relaxed w-full"
                                 >
                                   {card.front || card.back}
                                 </pre>
@@ -644,7 +632,7 @@ export default function AnkiFlashcardConverter() {
                       </span>
                     </div>
                     <p className="text-xs text-gray-600 mb-4">
-                      Exports with native Anki headers (<code>#separator:tab</code>, <code>#html:true</code>) and left-aligned container.
+                      Exports with native Anki headers (<code>#separator:tab</code>, <code>#html:true</code>) using Anki&apos;s default centered alignment.
                     </p>
                     <div className="flex gap-2">
                       <button
@@ -738,7 +726,7 @@ export default function AnkiFlashcardConverter() {
                   <div className="border-t-2 border-amber-200 pt-3">
                     <p className="font-bold mb-2">📥 IMPORT PROCESS (Separate for Basic and Cloze):</p>
                     <p className="mb-2 text-xs text-amber-800">
-                      Files include native headers (<code>#separator:tab</code> & <code>#html:true</code>), so Anki automatically enables HTML formatting and sets Tab separation. Back fields are formatted with <code>&lt;div style="text-align: left;"&gt;</code> to prevent Anki from centering bullet points.
+                      Files include native headers (<code>#separator:tab</code> & <code>#html:true</code>), so Anki automatically enables HTML formatting, sets Tab separation, and uses its default centered alignment.
                     </p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
